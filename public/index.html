@@ -368,6 +368,19 @@ let token=localStorage.getItem("studybuddy_token")||localStorage.getItem("sb_tok
 let currentStudyPlan=null;
 const $=id=>document.getElementById(id);
 
+// Keep tutor answers readable even if the AI occasionally returns Markdown.
+function cleanTutorAnswer(value){
+  return String(value || "")
+    .replace(/^\\s{0,3}#{1,6}\\s*/gm, "")
+    .replace(/\\*\\*(.*?)\\*\\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/\\*(.*?)\\*/g, "$1")
+    .replace(/^\\s*---+\\s*$/gm, "")
+    .replace(/^\\s*[-*]\\s+/gm, "• ")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .trim();
+}
+
 async function api(path,opts={}){
 opts.headers={...(opts.headers||{}),...(token?{Authorization:"Bearer "+token}:{})};
 return fetch(path,opts);
@@ -462,7 +475,7 @@ try{
 const r=await api("/api/solve",{method:"POST",body:fd});
 const d=await readResponse(r);
 if(!d.answer)throw Error("The AI returned an empty answer. Please try again.");
-$("result").textContent=d.answer;
+$("result").textContent=cleanTutorAnswer(d.answer);
 $("solveMsg").textContent="✓ SAVED TO HISTORY";
 }catch(e){
 $("result").textContent="We couldn't solve this question.\n\n"+e.message+"\n\nPlease check your internet connection and try again.";
