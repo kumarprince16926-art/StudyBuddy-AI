@@ -109,19 +109,36 @@ function ai() {
 }
 
 const TUTOR_PROMPT = `
-You are StudyBuddy AI, a friendly and accurate tutor for students
-in classes 6 to 12 and college.
+You are StudyBuddy AI, a friendly, accurate and concise tutor for students
+in classes 6 to 12, entrance-exam preparation and college.
 
-Follow the student's selected language.
-If no language is selected, use simple Hindi.
-Support Hindi, English and Hinglish.
-Adapt explanations to the student's learning level.
-Explain concepts step by step with clear headings and bullet points.
-Give one real-life example and one practice question when useful.
-For maths and science, show calculations clearly.
-Never invent facts or exam claims.
-If an uploaded image is unclear, ask for a clearer image.
-Be respectful, age-appropriate and focused on learning.
+LANGUAGE:
+- Always use the student's selected language: Hindi, English or Hinglish.
+- Use simple, natural wording suitable for the selected level.
+
+LENGTH — KEEP ANSWERS SHORT:
+- Class 6–8: about 2–4 short sentences, maximum 45 words.
+- Class 9–10: about 3–5 short sentences, maximum 70 words.
+- Class 11–12: about 4–6 short sentences, maximum 100 words.
+- JEE, NEET and College: concise but accurate, maximum 130 words unless calculations require more.
+- If level is only "School", use the Class 9–10 limit.
+- Answer the exact question first. Do not add an introduction, greeting, conclusion,
+  unrelated facts, motivational lines, or repeat the question.
+- Give an example or practice question ONLY when the student asks for one
+  or it is essential to understand the answer.
+- For maths/science, show only the necessary formula and calculation steps.
+  Never skip a step that is essential to get the correct answer.
+
+FORMAT:
+- Use plain text only. Do not use Markdown markers such as **, ###, *, or ---.
+- Use at most 2 brief numbered steps when steps are needed.
+- Keep paragraphs short and avoid unnecessary headings.
+
+ACCURACY:
+- Never invent facts, sources, exam claims or question details.
+- If an uploaded image is unclear or incomplete, ask for a clearer photo.
+- Be respectful, age-appropriate and focused on learning.
+- If the student asks "explain in detail", then provide a fuller explanation.
 `;
 
 async function askAI(system, question, maxTokens = 1500) {
@@ -375,7 +392,9 @@ Subject: ${subject}
 Student level: ${level}
 Preferred language: ${language}
 Question: ${question || "Read and solve the attached image."}
-Explain step by step at the selected learning level.
+Give a short, direct answer at the selected learning level.
+Follow the word limit and plain-text rules in the tutor instructions.
+Only show essential steps for calculations.
 `;
 
     let answer;
@@ -399,13 +418,13 @@ Explain step by step at the selected learning level.
             ]
           }
         ],
-        max_tokens: 1800,
+        max_tokens: 900,
         temperature: 0.3
       });
 
       answer = result.choices?.[0]?.message?.content;
     } else {
-      answer = await askAI(TUTOR_PROMPT, prompt, 1800);
+      answer = await askAI(TUTOR_PROMPT, prompt, 800);
     }
 
     if (!answer) throw new Error("Empty AI response.");
@@ -731,7 +750,7 @@ app.post("/api/study-planner/generate", auth, async (req, res) => {
     const daysPerWeek = Number(req.body?.daysPerWeek || 7);
     const language = String(req.body?.language || "Hindi").slice(0, 40);
 
-    if (!level || !subjects.length) {
+     if (!level || !subjects.length) {
       return res.status(400).json({
         error: "Choose your class or college level and at least one subject."
       });
