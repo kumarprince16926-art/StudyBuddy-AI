@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07100b">
 <meta name="google-site-verification" content="CK4IL4JRzhoI3ce79TWgzjlEBmxU-_IlSHVUn_cIbc4">
 <meta name="description" content="StudyBuddy AI helps students learn smarter with AI doubt solving, photo questions, voice support, notes, quizzes and personalized study planning. Created by Prince Kumar.">
@@ -159,6 +159,56 @@ main{padding:25px 17px 18px}
 .task .task-details{grid-column:2;grid-template-columns:1fr}
 }
 @media(min-width:900px){main{padding-top:44px}.panel{padding:27px}}
+
+/* MOBILE SAFE AREA + PREMIUM FRAME */
+:root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+body{padding-bottom:var(--safe-bottom)}
+header{
+  padding-top:calc(14px + var(--safe-top));
+  min-height:calc(66px + var(--safe-top));
+  flex-wrap:wrap;
+}
+.brand{min-width:0;white-space:nowrap;font-size:clamp(17px,4.8vw,22px)}
+#who{min-width:0;max-width:46%;overflow-wrap:anywhere;word-break:break-word;font-size:clamp(9px,2.5vw,11px);line-height:1.5}
+#app{align-items:start;gap:16px}
+#app>.panel,.nav,.planner-form,.planner-hero,.result{
+  border:1px solid var(--line2);
+  border-radius:12px;
+  box-shadow:0 0 0 1px rgba(66,184,121,.06),0 12px 32px rgba(0,0,0,.16);
+}
+#app>section.panel{border-color:rgba(66,184,121,.45);box-shadow:0 0 0 1px rgba(66,184,121,.10),0 0 26px rgba(43,150,93,.08)}
+.nav{border-color:rgba(66,184,121,.30)}
+.panel{border-radius:12px}
+input,select,textarea,.result{border-radius:9px}
+button{border-radius:8px}
+button.secondary{border-radius:8px}
+.action-row{align-items:center}
+#solve{min-width:170px;box-shadow:0 5px 18px rgba(43,150,93,.16)}
+#result{overflow-wrap:anywhere;word-break:break-word;max-height:none}
+#image{padding:10px;max-width:100%}
+#image::file-selector-button{margin-right:10px;padding:9px 11px;border:1px solid var(--line2);border-radius:7px;background:var(--panel2);color:var(--text)}
+@media(max-width:700px){
+  header{padding-left:14px;padding-right:14px;gap:8px}
+  .brand{letter-spacing:-.5px}
+  #who{max-width:42%;letter-spacing:.2px}
+  main{padding:20px 12px 18px}
+  #app{gap:12px}
+  #app>section.panel,.nav{padding:15px}
+  .hero h1{font-size:clamp(49px,13vw,62px)}
+  .stats{gap:clamp(20px,7vw,36px);flex-wrap:wrap}
+  .stat strong{font-size:30px}
+  .nav button{font-size:10px;white-space:normal}
+  .action-row button{max-width:100%}
+  .voice button{flex:1 1 42%}
+}
+@media(max-width:380px){
+  header{align-items:flex-start}
+  .brand{font-size:16px}
+  #who{font-size:9px;max-width:40%}
+  .hero h1{font-size:47px}
+  .eyebrow{letter-spacing:2px}
+}
+
 </style>
 </head>
 <body>
@@ -237,7 +287,7 @@ main{padding:25px 17px 18px}
 <button id="stopSpeak" class="secondary">⏹ Stop voice</button>
 </div>
 <label>Attach a question photo · max 8 MB</label>
-<input id="image" type="file" accept="image/*">
+<input id="image" type="file" accept="image/jpeg,image/png,image/webp">
 <div class="action-row"><button id="solve">Solve my doubt →</button><span id="solveMsg" class="small"></span></div>
 <div id="result" class="result muted">Your step-by-step explanation will appear here.</div>
 <div class="action-row">
@@ -314,7 +364,7 @@ main{padding:25px 17px 18px}
 </main>
 
 <script>
-let token=localStorage.getItem("sb_token"),currentUser=null,mode="login",recognition=null;
+let token=localStorage.getItem("studybuddy_token")||localStorage.getItem("sb_token"),currentUser=null,mode="login",recognition=null;
 let currentStudyPlan=null;
 const $=id=>document.getElementById(id);
 
@@ -330,6 +380,8 @@ return d;
 }
 
 function showPage(p){
+document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
+$(p).classList.remove("hidden");
 document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
 $(p).classList.remove("hidden");
 document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
@@ -367,7 +419,7 @@ method:"POST",headers:{"Content-Type":"application/json"},
 body:JSON.stringify({name:$("name").value,email:$("email").value,password:$("password").value})
 });
 const d=await readResponse(r);
-token=d.token;localStorage.setItem("sb_token",token);
+token=d.token;localStorage.setItem("studybuddy_token",token);localStorage.setItem("sb_token",token);
 await boot();
 }catch(e){$("authMsg").textContent=e.message;}
 finally{$("authSubmit").disabled=false;}
@@ -386,13 +438,13 @@ $("planLabel").textContent=d.user.plan.toUpperCase()+" · "+d.user.role.toUpperC
 $("adminNav").classList.toggle("hidden",d.user.role!=="admin");
 showPage("solver");
 }catch{
-token=null;localStorage.removeItem("sb_token");
+token=null;localStorage.removeItem("sb_token");localStorage.removeItem("studybuddy_token");
 $("auth").classList.remove("hidden");$("app").classList.add("hidden");
 }
 }
 
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-$("logout").onclick=()=>{token=null;localStorage.removeItem("sb_token");location.reload();};
+$("logout").onclick=()=>{token=null;localStorage.removeItem("sb_token");localStorage.removeItem("studybuddy_token");location.reload();};
 
 $("solve").onclick=async()=>{
 const q=$("question").value.trim(),f=$("image").files[0];
@@ -402,13 +454,20 @@ const fd=new FormData();
 fd.append("question",q);fd.append("subject",$("subject").value);
 fd.append("level",$("level").value);fd.append("language",$("language").value);
 if(f)fd.append("image",f);
-$("solve").disabled=true;$("solveMsg").textContent="SOLVING…";
+$("solve").disabled=true;
+$("solveMsg").textContent="AI IS WORKING…";
+$("result").textContent="Reading your question and preparing a step-by-step explanation…";
+$("result").classList.remove("muted");
 try{
 const r=await api("/api/solve",{method:"POST",body:fd});
 const d=await readResponse(r);
-$("result").textContent=d.answer;$("solveMsg").textContent="SAVED TO HISTORY";
-}catch(e){$("result").textContent=e.message;$("solveMsg").textContent="";}
-finally{$("solve").disabled=false;}
+if(!d.answer)throw Error("The AI returned an empty answer. Please try again.");
+$("result").textContent=d.answer;
+$("solveMsg").textContent="✓ SAVED TO HISTORY";
+}catch(e){
+$("result").textContent="We couldn't solve this question.\n\n"+e.message+"\n\nPlease check your internet connection and try again.";
+$("solveMsg").textContent="SOLVING FAILED";
+}finally{$("solve").disabled=false;}
 };
 
 async function loadHistory(){
@@ -458,185 +517,74 @@ $("stopSpeak").onclick=()=>{if("speechSynthesis"in window)speechSynthesis.cancel
 
 /* STUDY PLANNER HELPERS */
 function unwrapPlan(data){
-const outer=data.plan;
-if(!outer)return null;
-return outer.plan||outer;
+  if(!data || !data.plan) return null;
+  return data.plan.plan || data.plan;
 }
-
 function setPlannerStatus(message){$("plannerStatus").textContent=message;}
-
 function renderStudyPlan(plan){
-currentStudyPlan=plan;
-const output=$("plannerOutput");
-output.replaceChildren();
-if(!plan||!Array.isArray(plan.days)){
-output.textContent="No saved study plan yet. Generate your first plan above.";
-return;
+  currentStudyPlan=plan;
+  const output=$("plannerOutput");output.replaceChildren();
+  if(!plan || !Array.isArray(plan.days)){output.textContent="No saved study plan yet. Generate your first plan above.";return;}
+  const title=document.createElement("h3");title.textContent=plan.title||"Your Weekly Study Plan";output.append(title);
+  const summary=document.createElement("p");summary.className="panel-intro";summary.textContent=plan.summary||"Follow your timetable at a comfortable pace.";output.append(summary);
+  const tips=Array.isArray(plan.tips)?plan.tips:[];
+  plan.days.forEach((day,index)=>{
+    const section=document.createElement("section");section.className="planner-day";
+    const head=document.createElement("div");head.className="day-head";
+    const h=document.createElement("h3");h.textContent=day.day||("DAY "+(index+1));
+    const count=document.createElement("span");count.className="small";count.textContent=(day.sessions||day.tasks||[]).length+" SESSIONS";
+    head.append(h,count);section.append(head);
+    const sessions=Array.isArray(day.sessions)?day.sessions:(day.tasks||[]).map(t=>({time:t.time||"",subject:t.subject||"",task:t.topic||t.task||"",duration:t.duration||30,completed:!!t.completed}));
+    day.sessions=sessions;
+    sessions.forEach((session,i)=>{
+      const item=document.createElement("div");item.className="task"+(session.completed?" done":"");
+      const check=document.createElement("input");check.type="checkbox";check.checked=!!session.completed;check.setAttribute("aria-label","Mark session completed");
+      check.onchange=()=>{session.completed=check.checked;item.classList.toggle("done",check.checked);updatePlannerProgress();};
+      const details=document.createElement("div");details.className="task-details";
+      const time=document.createElement("input");time.type="text";time.placeholder="Time";time.value=session.time||"";time.setAttribute("aria-label","Study time");time.onchange=()=>session.time=time.value;
+      const subject=document.createElement("input");subject.type="text";subject.placeholder="Subject";subject.value=session.subject||"";subject.setAttribute("aria-label","Subject");subject.onchange=()=>session.subject=subject.value;
+      const task=document.createElement("input");task.type="text";task.placeholder="Topic or task";task.value=session.task||session.topic||"";task.setAttribute("aria-label","Topic or task");task.onchange=()=>{session.task=task.value;};
+      const duration=document.createElement("input");duration.type="number";duration.min="5";duration.max="240";duration.placeholder="Minutes";duration.value=Number(session.duration)||30;duration.setAttribute("aria-label","Duration in minutes");duration.onchange=()=>{session.duration=Math.max(5,Math.min(240,Number(duration.value)||30));duration.value=session.duration;};
+      details.append(time,subject,task,duration);item.append(check,details);section.append(item);
+    });
+    output.append(section);
+  });
+  if(tips.length){const tipBox=document.createElement("div");tipBox.className="tile";const heading=document.createElement("b");heading.textContent="Study tips";tipBox.append(heading);const ul=document.createElement("ul");tips.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.append(li);});tipBox.append(ul);output.append(tipBox);}
+  const progress=document.createElement("p");progress.className="small";progress.id="plannerProgress";output.append(progress);updatePlannerProgress();
+  const actions=document.createElement("div");actions.className="planner-actions";
+  const save=document.createElement("button");save.textContent="Save my changes";save.onclick=saveStudyPlan;
+  actions.append(save);output.append(actions);
 }
-
-const title=document.createElement("h3");
-title.textContent=plan.title||"Your 7-Day Study Plan";
-output.append(title);
-
-const goal=document.createElement("p");
-goal.className="panel-intro";
-goal.textContent=plan.dailyGoal||"Follow your timetable and mark tasks complete as you progress.";
-output.append(goal);
-
-const summary=document.createElement("div");
-summary.className="planner-summary";
-const total=plan.days.reduce((n,d)=>n+(Array.isArray(d.tasks)?d.tasks.length:0),0);
-const completed=plan.days.reduce((n,d)=>n+(d.tasks||[]).filter(t=>t.completed).length,0);
-const totalBox=document.createElement("div");totalBox.className="tile";
-const totalNumber=document.createElement("strong");totalNumber.textContent=String(total);
-const totalLabel=document.createElement("span");totalLabel.className="small";totalLabel.textContent="TOTAL TASKS";
-totalBox.append(totalNumber,totalLabel);
-const doneBox=document.createElement("div");doneBox.className="tile";
-const doneNumber=document.createElement("strong");doneNumber.textContent=String(completed);
-const doneLabel=document.createElement("span");doneLabel.className="small";doneLabel.textContent="COMPLETED";
-doneBox.append(doneNumber,doneLabel);
-summary.append(totalBox,doneBox);
-output.append(summary);
-
-plan.days.forEach((day,dayIndex)=>{
-const section=document.createElement("section");
-section.className="planner-day";
-const head=document.createElement("div");head.className="day-head";
-const h=document.createElement("h3");h.textContent=day.day||("DAY "+(dayIndex+1));
-const count=document.createElement("span");count.className="small";
-count.textContent=(day.tasks||[]).length+" TASKS";
-head.append(h,count);section.append(head);
-
-(day.tasks||[]).forEach((task,taskIndex)=>{
-const item=document.createElement("div");
-item.className="task"+(task.completed?" done":"");
-const check=document.createElement("input");
-check.type="checkbox";check.checked=!!task.completed;
-check.setAttribute("aria-label","Mark task completed");
-check.onchange=()=>{
-task.completed=check.checked;
-item.classList.toggle("done",task.completed);
-updatePlannerProgress();
-};
-
-const details=document.createElement("div");details.className="task-details";
-const time=document.createElement("input");time.type="text";
-time.placeholder="Time";time.value=task.time||"";
-time.setAttribute("aria-label","Study time");
-time.onchange=()=>{task.time=time.value;};
-
-const subject=document.createElement("input");subject.type="text";
-subject.placeholder="Subject";subject.value=task.subject||"";
-subject.setAttribute("aria-label","Subject");
-subject.onchange=()=>{task.subject=subject.value;};
-
-const topic=document.createElement("input");topic.type="text";
-topic.placeholder="Topic or task";topic.value=task.topic||"";
-topic.setAttribute("aria-label","Topic or task");
-topic.onchange=()=>{task.topic=topic.value;};
-
-const duration=document.createElement("input");duration.type="number";
-duration.min="5";duration.max="600";duration.placeholder="Minutes";
-duration.value=Number(task.duration)||30;
-duration.setAttribute("aria-label","Duration in minutes");
-duration.onchange=()=>{task.duration=Math.max(5,Math.min(600,Number(duration.value)||30));duration.value=task.duration;};
-
-details.append(time,subject,topic,duration);
-item.append(check,details);
-section.append(item);
-});
-output.append(section);
-});
-
-const actions=document.createElement("div");actions.className="planner-actions";
-const save=document.createElement("button");save.textContent="Save my changes";
-save.onclick=saveStudyPlan;
-const regenerate=document.createElement("button");regenerate.textContent="Generate new plan";
-regenerate.className="secondary";
-regenerate.onclick=()=>{$("plannerOutput").scrollIntoView({behavior:"smooth"});$("plannerLevel").focus();};
-actions.append(save,regenerate);
-output.append(actions);
-}
-
 function updatePlannerProgress(){
-if(!currentStudyPlan)return;
-const completed=currentStudyPlan.days.reduce((n,d)=>n+(d.tasks||[]).filter(t=>t.completed).length,0);
-const total=currentStudyPlan.days.reduce((n,d)=>n+(d.tasks||[]).length,0);
-const boxes=$("plannerOutput").querySelectorAll(".planner-summary strong");
-if(boxes.length>=2)boxes[1].textContent=String(completed);
-if(boxes.length>=1)boxes[0].textContent=String(total);
+  if(!currentStudyPlan)return;
+  const sessions=currentStudyPlan.days.flatMap(d=>d.sessions||[]);
+  const completed=sessions.filter(x=>x.completed).length;
+  const el=$("plannerProgress");if(el)el.textContent=`PROGRESS: ${completed} / ${sessions.length} STUDY SESSIONS COMPLETED`;
 }
-
 async function loadStudyPlan(){
-setPlannerStatus("Loading your saved plan…");
-try{
-const r=await api("/api/study-planner");
-const d=await readResponse(r);
-const plan=unwrapPlan(d);
-if(plan){renderStudyPlan(plan);setPlannerStatus("Your saved study plan is ready.");}
-else{currentStudyPlan=null;$("plannerOutput").textContent="No saved plan yet. Choose your subjects and generate one!";setPlannerStatus("");}
-}catch(e){setPlannerStatus(e.message);}
+  setPlannerStatus("Loading your saved plan…");
+  try{const r=await api("/api/study-planner");const d=await readResponse(r);const plan=unwrapPlan(d);
+    if(plan){renderStudyPlan(plan);setPlannerStatus("Your saved study plan is ready.");}
+    else{currentStudyPlan=null;$("plannerOutput").textContent="No saved plan yet. Choose your subjects and generate one!";setPlannerStatus("");}
+  }catch(e){setPlannerStatus(e.message);}
 }
-
 $("generatePlan").onclick=async()=>{
-const subjects=[...$("plannerSubjects").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
-const hours=Number($("plannerHours").value);
-if(!subjects.length){setPlannerStatus("Please select at least one subject.");return;}
-if(!Number.isInteger(hours)||hours<1||hours>12){setPlannerStatus("Enter daily study hours between 1 and 12.");return;}
-
-const body={
-subjects,
-hours,
-examDate:$("plannerExamDate").value,
-level:$("plannerLevel").value,
-language:$("plannerLanguage").value
+  const subjects=[...$("plannerSubjects").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+  const hours=Number($("plannerHours").value);
+  if(!subjects.length){setPlannerStatus("Please select at least one subject.");return;}
+  if(!Number.isInteger(hours)||hours<1||hours>8){setPlannerStatus("Enter daily study hours between 1 and 8.");return;}
+  const body={subjects,dailyHours:hours,daysPerWeek:7,examDate:$("plannerExamDate").value,level:$("plannerLevel").value,language:$("plannerLanguage").value};
+  $("generatePlan").disabled=true;setPlannerStatus("AI is preparing your personalized 7-day timetable…");
+  try{const r=await api("/api/study-planner/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await readResponse(r);const plan=unwrapPlan(d);if(!plan)throw Error("The server did not return a study plan.");renderStudyPlan(plan);setPlannerStatus("Your study plan has been generated. Tap Save my changes to keep it.");}
+  catch(e){setPlannerStatus(e.message);}finally{$("generatePlan").disabled=false;}
 };
-$("generatePlan").disabled=true;
-setPlannerStatus("AI is preparing your personalized 7-day timetable…");
-try{
-const r=await api("/api/study-planner/generate",{
-method:"POST",headers:{"Content-Type":"application/json"},
-body:JSON.stringify(body)
-});
-const d=await readResponse(r);
-const plan=unwrapPlan(d);
-if(!plan)throw Error("The server did not return a study plan.");
-renderStudyPlan(plan);
-setPlannerStatus("Your study plan has been generated and saved!");
-}catch(e){setPlannerStatus(e.message);}
-finally{$("generatePlan").disabled=false;}
-};
-
 async function saveStudyPlan(){
-if(!currentStudyPlan)return;
-const saveButton=[...$("plannerOutput").querySelectorAll("button")].find(b=>b.textContent==="Save my changes");
-if(saveButton)saveButton.disabled=true;
-setPlannerStatus("Saving your timetable…");
-try{
-let r;
-if(currentStudyPlan.id){
-r=await api("/api/study-planner/"+currentStudyPlan.id,{
-method:"PATCH",headers:{"Content-Type":"application/json"},
-body:JSON.stringify({plan:currentStudyPlan})
-});
-}else{
-r=await api("/api/study-planner/save",{
-method:"POST",headers:{"Content-Type":"application/json"},
-body:JSON.stringify({plan:currentStudyPlan})
-});
+  if(!currentStudyPlan)return;
+  const btn=[...$("plannerOutput").querySelectorAll("button")].find(b=>b.textContent==="Save my changes");if(btn)btn.disabled=true;
+  setPlannerStatus("Saving your timetable…");
+  try{const r=await api("/api/study-planner",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan:currentStudyPlan})});const d=await readResponse(r);if(d.plan)currentStudyPlan=d.plan;setPlannerStatus("Study plan saved successfully!");renderStudyPlan(currentStudyPlan);}
+  catch(e){setPlannerStatus(e.message);}finally{const b=[...$("plannerOutput").querySelectorAll("button")].find(x=>x.textContent==="Save my changes");if(b)b.disabled=false;}
 }
-const d=await readResponse(r);
-const saved=unwrapPlan(d);
-if(saved)currentStudyPlan=saved;
-setPlannerStatus("Study plan saved successfully!");
-renderStudyPlan(currentStudyPlan);
-}catch(e){setPlannerStatus(e.message);}
-finally{
-const btn=[...$("plannerOutput").querySelectorAll("button")].find(b=>b.textContent==="Save my changes");
-if(btn)btn.disabled=false;
-}
-}
-
 $("loadPlan").onclick=loadStudyPlan;
 
 async function loadAdmin(){
