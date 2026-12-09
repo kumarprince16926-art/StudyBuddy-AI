@@ -99,7 +99,9 @@ function ai() {
     cloudflareAI = new OpenAI({
       apiKey: process.env.CLOUDFLARE_API_TOKEN,
       baseURL:
-        `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`
+        `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
+      timeout: 90000,
+      maxRetries: 1
     });
   }
 
@@ -422,9 +424,18 @@ Explain step by step at the selected learning level.
     res.json({ answer });
   } catch (err) {
     console.error("SOLVE ERROR:", err);
-    res.status(500).json({
-      error: "Could not solve this question. Please try again."
-    });
+    const message = String(err?.message || "");
+    let friendly = "The AI service could not process this question. Please try again in a moment.";
+    if (/Cloudflare configuration is missing/i.test(message)) {
+      friendly = "AI setup is incomplete. Please check CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in your hosting environment.";
+    } else if (/model|not found|does not exist|unsupported/i.test(message)) {
+      friendly = "The configured AI model is unavailable or does not support this request. Please check the Cloudflare AI model configuration.";
+    } else if (/timeout|timed out|aborted/i.test(message)) {
+      friendly = "The AI request took too long. Please try again with a smaller or clearer image.";
+    } else if (/image|vision|multimodal/i.test(message)) {
+      friendly = "The AI service could not read this image. Please upload a clear JPG, PNG or WEBP photo, under 8 MB.";
+    }
+    res.status(502).json({ error: friendly });
   }
 });
 
@@ -746,6 +757,7 @@ Student level: ${level}
 Subjects: ${subjects.join(", ")}
 Available study time per day: ${dailyHours} hours
 Study days per week: ${daysPerWeek}
+Exam date (if supplied): ${String(req.body?.examDate || "Not specified").slice(0, 30)}
 Language: ${language}
 
 Return ONLY valid JSON without Markdown fences.
