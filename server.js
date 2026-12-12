@@ -28,9 +28,60 @@ const pool = new Pool({
 
 pool.on("error", err => console.error("Database error:", err));
 
+// Render proxy ke peeche asli IP ke liye
+app.set("trust proxy", 1);
+
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(express.static(publicDir));
+
+// =====================================
+// RATE LIMITS
+// =====================================
+
+// Simple in-memory limiter (extra package ki zarurat nahi)
+function rateLimit({ windowMs, limit, message, keyGenerator = req => req.ip, skipSuccessfulRequests }) {
+  const hits = new Map();
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, v] of hits) if (v.reset <= now) hits.delete(key);
+  }, windowMs).unref();
+
+  return (req, res, next) => {
+    const key = keyGenerator(req);
+    let v = hits.get(key);
+    if (!v || v.reset <= Date.now()) {
+      v = { count: 0, reset: Date.now() + windowMs };
+      hits.set(key, v);
+    }
+    if (v.count >= limit) return res.status(429).json(message);
+    v.count++;
+    if (skipSuccessfulRequests) {
+      res.on("finish", () => { if (res.statusCode < 400) v.count--; });
+    }
+    next();
+  };
+}
+
+const loginLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: { error: "Too many attempts. Please try again after 15 minutes." }
+});
+app.use(["/api/login", "/api/register"], loginLimit);
+
+// Har student: 30 AI requests per hour
+const aiLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: req => String(req.user.id),
+  message: { error: "Hourly limit reached. Please try again later." }
+});
+
+const WRITER_PROMPT =
+  "You are an accurate study-material writer for students in classes 6 to 12 and college. " +
+  "Use plain text, simple language, short headings and simple lists. Never invent facts.";
 
 // =====================================
 // BASIC ROUTES
@@ -325,7 +376,7 @@ app.post("/api/login", async (req, res) => {
       });
     }
 
-    const user = {
+  const user = {
       id: String(row.id),
       name: row.name,
       email: row.email,
@@ -373,7 +424,7 @@ app.get("/api/me", auth, async (req, res) => {
 // AI DOUBT SOLVER + PHOTO SOLVER
 // =====================================
 
-app.post("/api/solve", auth, receiveQuestionImage, async (req, res) => {
+app.post("/api/solve", auth, aiLimit, receiveQuestionImage, async (req, res) => {
   try {
     const question = String(req.body.question || "").trim();
     const subject = String(req.body.subject || "General").slice(0, 80);
@@ -524,7 +575,7 @@ app.delete("/api/history", auth, async (req, res) => {
 // NOTES
 // =====================================
 
-app.post("/api/notes", auth, async (req, res) => {
+app.post("/api/notes", auth, aiLimit, async (req, res) => {
   try {
     const topic = String(req.body.topic || "").trim();
     const subject = String(req.body.subject || "General").slice(0, 80);
@@ -534,7 +585,7 @@ app.post("/api/notes", auth, async (req, res) => {
     }
 
     const content = await askAI(
-      TUTOR_PROMPT,
+      WRITER_PROMPT,
       `Create clear and useful study notes on ${topic}.
        Subject: ${subject}.
        Use simple language, headings and bullet points.`,
@@ -600,7 +651,7 @@ app.delete("/api/notes/:id", auth, async (req, res) => {
 // PRACTICE QUESTIONS
 // =====================================
 
-app.post("/api/practice", auth, async (req, res) => {
+app.post("/api/practice", auth, aiLimit, async (req, res) => {
   try {
     const topic = String(req.body.topic || "").trim();
 
@@ -609,7 +660,7 @@ app.post("/api/practice", auth, async (req, res) => {
     }
 
     const questions = await askAI(
-      TUTOR_PROMPT,
+      WRITER_PROMPT,
       `Create 5 practice questions about ${topic}.
        Put the answers in a separate answer section.`,
       1500
@@ -628,7 +679,7 @@ app.post("/api/practice", auth, async (req, res) => {
 // QUIZ
 // =====================================
 
-app.post("/api/quiz", auth, async (req, res) => {
+app.post("/api/quiz", auth, aiLimit, async (req, res) => {
   try {
     const topic = String(req.body.topic || "").trim();
 
@@ -637,7 +688,7 @@ app.post("/api/quiz", auth, async (req, res) => {
     }
 
     const quiz = await askAI(
-      TUTOR_PROMPT,
+      WRITER_PROMPT,
       `Create a 5-question multiple-choice quiz about ${topic}.
        Give four options A, B, C, D.
        Put the answer key after all questions.`,
@@ -733,7 +784,7 @@ app.get("/api/study-planner", auth, async (req, res) => {
 });
 
 // GENERATE TIMETABLE
-app.post("/api/study-planner/generate", auth, async (req, res) => {
+app.post("/api/study-planner/generate", auth, aiLimit, async (req, res) => {
   try {
     const level = String(req.body?.level || "")
       .trim()
@@ -812,7 +863,7 @@ Rules:
 - Do not create unrealistic study schedules.
 `;
 
-    const raw = await askAI(
+  const raw = await askAI(
       "You are a careful study planner. Return valid JSON only.",
       prompt,
       2400
