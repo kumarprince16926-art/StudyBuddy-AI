@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,6 +7,7 @@
 <meta name="google-site-verification" content="CK4IL4JRzhoI3ce79TWgzjlEBmxU-_IlSHVUn_cIbc4">
 <meta name="description" content="StudyBuddy AI helps students learn smarter with AI doubt solving, photo questions, voice support, notes, quizzes and personalized study planning. Created by Prince Kumar.">
 <meta name="robots" content="index,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>StudyBuddy AI — by Prince Kumar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -43,7 +43,7 @@ main{max-width:1120px;margin:0 auto;padding:36px 22px 24px}
 .eyebrow{font:11px var(--mono);letter-spacing:4px;text-transform:uppercase;color:var(--accent2);margin:0 0 18px}
 .hero h1{font:700 clamp(48px,9vw,76px)/.95 var(--script);letter-spacing:-1.8px;margin:0 0 17px;color:#f2f5f0}
 .hero h1 span{color:var(--accent2)}
-.hero-copy{max-width:690px;color:#b8c5bc;font-size:clamp(16px,2.4vw,19px);line-height:1.55;margin:0}
+  .hero-copy{max-width:690px;color:#b8c5bc;font-size:clamp(16px,2.4vw,19px);line-height:1.55;margin:0}
 .stats{display:flex;gap:48px;margin-top:28px}
 .stat strong{display:block;color:var(--accent2);font:500 34px var(--mono);letter-spacing:-2px}
 .stat span{display:block;color:#b8c5bc;font:11px var(--mono);letter-spacing:2px;margin-top:5px}
@@ -74,7 +74,7 @@ textarea{min-height:130px;resize:vertical;line-height:1.6}
 .row>*{flex:1;min-width:0}
 button{
 border:1px solid var(--accent);border-radius:3px;background:var(--accent);
-color:#041109;padding:12px 17px;font:500 12px var(--mono);letter-spacing:1px;
+  color:#041109;padding:12px 17px;font:500 12px var(--mono);letter-spacing:1px;
 text-transform:uppercase;transition:background .2s,border-color .2s,transform .2s
 }
 button:hover{background:var(--accent2);border-color:var(--accent2);transform:translateY(-1px)}
@@ -105,8 +105,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 #authMsg{min-height:18px}
 .page{animation:appear .25s ease}
 @keyframes appear{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-
-/* AI STUDY PLANNER */
+  /* AI STUDY PLANNER */
 .planner-hero{
 padding:19px;border:1px solid var(--line);
 background:linear-gradient(120deg,#10291a,#0b1910);
@@ -250,9 +249,20 @@ button.secondary{border-radius:8px}
 <button type="button" id="togglePassword" class="toggle-password" aria-label="Show password" title="Show password">👁</button>
 </div>
 <button id="authSubmit" type="button">Sign in →</button>
+<div id="consentWrap" class="small hidden">
+  <label style="display:flex;gap:9px;align-items:flex-start;text-transform:none;letter-spacing:0;font:12px/1.6 var(--sans)">
+    <input id="privacyAccepted" type="checkbox" style="width:auto;margin-top:3px">
+    <span>I have read the <a href="#privacy" id="privacyLink">Privacy Notice</a>.</span>
+  </label>
+  <label style="display:flex;gap:9px;align-items:flex-start;text-transform:none;letter-spacing:0;font:12px/1.6 var(--sans)">
+    <input id="termsAccepted" type="checkbox" style="width:auto;margin-top:3px">
+    <span>I agree to the <a href="#terms" id="termsLink">Terms of Use</a>.</span>
+  </label>
+  <p class="small">If you are under 18, ask a parent or legal guardian to review this service with you. This checkbox does not replace legally required verified parental consent.</p>
+</div>
 <p id="authMsg" class="small"></p>
+<div class="small"><a href="#privacy" id="publicPrivacyLink">Privacy Notice</a> · <a href="#terms" id="publicTermsLink">Terms of Use</a></div>
 </section>
-
 <div id="app" class="layout hidden">
 <aside class="panel nav">
 <div class="tile"><b id="userName">Student</b><div id="planLabel" class="small">FREE PLAN</div></div>
@@ -260,6 +270,9 @@ button.secondary{border-radius:8px}
 <button data-page="planner">✦ AI Study Planner</button>
 <button data-page="history">My history</button>
 <button data-page="plans">Learning plans</button>
+<button data-page="account">Privacy & account</button>
+<button data-page="privacy">Privacy Notice</button>
+<button data-page="terms">Terms of Use</button>
 <button data-page="admin" id="adminNav" class="hidden">Admin dashboard</button>
 <button id="logout" class="secondary">Sign out ↗</button>
 <p class="small">CREATED BY PRINCE KUMAR</p>
@@ -324,7 +337,7 @@ button.secondary{border-radius:8px}
 <label class="subject-option"><input type="checkbox" value="General Studies"> General Studies</label>
 </div>
 <div class="row">
-<div><label>Daily study hours</label><input id="plannerHours" type="number" min="1" max="12" value="3"></div>
+  <div><label>Daily study hours</label><input id="plannerHours" type="number" min="1" max="12" value="3"></div>
 <div><label>Exam date (optional)</label><input id="plannerExamDate" type="date"></div>
 </div>
 <label>Plan language</label>
@@ -354,12 +367,76 @@ button.secondary{border-radius:8px}
 <p class="small">No payment is collected by this demo. An adult account owner should configure any future payment provider and terms.</p>
 </div>
 
+<div id="account" class="page hidden">
+  <p class="section-kicker">YOUR DATA · YOUR CHOICE</p>
+  <h2>Privacy & account</h2>
+  <p class="panel-intro">You can download the account information StudyBuddy stores or permanently delete your account and linked learning records.</p>
+  <div class="tile">
+    <h3>Download my data</h3>
+    <p class="muted">Exports your profile, saved doubts, notes, quiz results and study plan as a JSON file.</p>
+    <button id="exportData">Download my data</button>
+  </div>
+  <div class="tile">
+    <h3>Delete my account</h3>
+    <p class="muted">This permanently deletes your StudyBuddy account and linked chats, notes, quiz results and study plan. This cannot be undone.</p>
+    <label for="deleteConfirm">Type DELETE MY ACCOUNT</label>
+    <input id="deleteConfirm" autocomplete="off" placeholder="DELETE MY ACCOUNT">
+    <button id="deleteAccount" class="secondary">Permanently delete account</button>
+    <p id="accountMsg" class="small" role="status"></p>
+  </div>
+  <p class="small">For privacy questions or requests, contact the operator at the address published in the Privacy Notice.</p>
+</div>
+
 <div id="admin" class="page hidden">
 <p class="section-kicker">CONTROL ROOM</p><h2>Admin dashboard</h2>
 <div id="adminStats" class="tile">Loading admin data…</div><div id="adminUsers"></div>
 </div>
 </section>
 </div>
+<div id="privacy" class="page hidden">
+  <p class="section-kicker">CLEAR INFORMATION</p><h2>Privacy Notice</h2>
+  <p class="panel-intro">Effective date: 15 December 2026 · Version: 2026-12-15</p>
+<p><a href="/" id="backFromPrivacy">Back to StudyBuddy AI</a></p>
+  <div class="tile">
+    <h3>Who operates StudyBuddy AI?</h3>
+    <p>StudyBuddy AI is presented as a learning service created by Prince Kumar. The operator's verified business/contact details must be published before public launch.</p>
+    <h3>What information is collected?</h3>
+    <p>Name and email for account access; a securely hashed password; and the questions, AI answers, notes, quiz results and study plans you choose to save. Basic technical and security logs may also be processed by the hosting provider.</p>
+    <h3>Why is it used?</h3>
+    <p>To create and secure accounts, provide learning features, save requested learning history, prevent abuse and troubleshoot the service.</p>
+    <h3>Who processes information?</h3>
+    <p>The hosting/database provider and Cloudflare AI may process information needed to operate the service. Questions and uploaded images are sent to Cloudflare AI when you request an AI answer. Do not submit passwords, government ID numbers, financial details or other sensitive information.</p>
+    <h3>How long is information kept?</h3>
+    <p>Account data is kept while the account is active. You can delete your account. Linked app records are deleted with it. Backups and provider logs may remain temporarily according to provider retention settings and applicable law.</p>
+    <h3>Your choices</h3>
+    <p>You can request a data export and delete your account from Privacy & account. You can also delete individual saved history items and notes.</p>
+    <h3>Children and parental consent</h3>
+    <p>StudyBuddy is intended for school students, including children. A tick-box or a parent's email address alone is not necessarily verifiable parental consent. The operator must implement an appropriate parent/guardian identity and consent verification process before processing children's personal data where required by law. Until that process is implemented and reviewed, do not treat this service as ready for independent use by children.</p>
+    <h3>Contact</h3>
+    <p>Privacy contact: <span id="privacyContact">The operator must publish a monitored privacy contact email before launch.</span></p>
+  </div>
+</div>
+<div id="terms" class="page hidden">
+  <p class="section-kicker">SERVICE RULES</p><h2>Terms of Use</h2>
+  <p class="panel-intro">Effective date: 15 December 2026</p>
+<p><a href="/" id="backFromTerms">Back to StudyBuddy AI</a></p>
+  <div class="tile">
+    <h3>Educational use</h3>
+    <p>StudyBuddy AI provides automated learning assistance. AI answers can be incomplete or incorrect; verify important academic information with textbooks, teachers or trusted sources.</p>
+    <h3>Acceptable use</h3>
+    <p>Use the service lawfully and respectfully. Do not upload information about another person without permission or submit passwords, identity documents, financial data or other sensitive personal information.</p>
+    <h3>Accounts</h3>
+    <p>Keep your sign-in details private. You are responsible for activity on your account. Contact the operator if you believe your account has been accessed without permission.</p>
+    <h3>Availability and plans</h3>
+    <p>The service may change or be unavailable. The Free plan is currently listed at ₹0. Premium is not currently for sale and no payment is collected through this page.</p>
+    <h3>Children</h3>
+    <p>Children should use the service only with parent or legal guardian involvement and only after the operator has implemented the required consent safeguards.</p>
+    <h3>Contact</h3>
+    <p>Before public launch, the operator must publish a monitored contact address for questions and complaints.</p>
+  </div>
+</div>
+
+
 <p class="credit">© 2026 STUDYBUDDY AI · CREATED BY PRINCE KUMAR</p>
 </main>
 
@@ -393,6 +470,17 @@ return d;
 }
 
 function showPage(p){
+if(p==="privacy"||p==="terms"){
+  $("auth").classList.add("hidden");
+  $("app").classList.add("hidden");
+  $("privacy").classList.toggle("hidden",p!=="privacy");
+  $("terms").classList.toggle("hidden",p!=="terms");
+  window.scrollTo(0,0);
+  return;
+}
+$("privacy").classList.add("hidden");
+$("terms").classList.add("hidden");
+if(token){$("auth").classList.add("hidden");$("app").classList.remove("hidden");}
 document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
 $(p).classList.remove("hidden");
 document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
@@ -406,6 +494,7 @@ if(p==="planner")loadStudyPlan();
 function setMode(m){
 mode=m;
 $("nameWrap").classList.toggle("hidden",m!=="register");
+$("consentWrap").classList.toggle("hidden",m!=="register");
 $("authSubmit").textContent=m==="login"?"Sign in →":"Create account →";
 $("loginTab").className=m==="login"?"":"secondary";
 $("registerTab").className=m==="register"?"":"secondary";
@@ -422,14 +511,17 @@ btn.textContent=showing?"🙈":"👁";
 btn.setAttribute("aria-label",showing?"Hide password":"Show password");
 btn.title=showing?"Hide password":"Show password";
 };
-
-$("authSubmit").onclick=async()=>{
+  $("authSubmit").onclick=async()=>{
 $("authSubmit").disabled=true;
 $("authMsg").textContent="Please wait…";
 try{
 const r=await fetch("/api/"+(mode==="login"?"login":"register"),{
 method:"POST",headers:{"Content-Type":"application/json"},
-body:JSON.stringify({name:$("name").value,email:$("email").value,password:$("password").value})
+body:JSON.stringify({
+name:$("name").value,email:$("email").value,password:$("password").value,
+privacyAccepted:mode==="register"?$("privacyAccepted").checked:undefined,
+termsAccepted:mode==="register"?$("termsAccepted").checked:undefined
+})
 });
 const d=await readResponse(r);
 token=d.token;localStorage.setItem("studybuddy_token",token);localStorage.setItem("sb_token",token);
@@ -444,6 +536,9 @@ try{
 const r=await api("/api/me");
 const d=await readResponse(r);
 currentUser=d.user;
+fetch("/api/privacy/notice").then(r=>r.json()).then(n=>{
+  if(n.contact)$("privacyContact").textContent=n.contact;
+}).catch(()=>{});
 $("auth").classList.add("hidden");$("app").classList.remove("hidden");
 $("userName").textContent=d.user.name;
 $("who").textContent=d.user.email;
@@ -498,9 +593,8 @@ el.append(q,a,del);$("historyList").append(el);
 });
 if(!(d.history||[]).length)$("historyList").textContent="No solved doubts yet. Start with your first question!";
 }catch(e){$("historyList").textContent=e.message;}
-}
-
-$("practice").onclick=()=>{
+  }
+  $("practice").onclick=()=>{
 $("question").value="Create 5 practice questions on the topic I am studying. Show answers only when I ask.";
 $("question").focus();
 };
@@ -599,6 +693,41 @@ async function saveStudyPlan(){
   catch(e){setPlannerStatus(e.message);}finally{const b=[...$("plannerOutput").querySelectorAll("button")].find(x=>x.textContent==="Save my changes");if(b)b.disabled=false;}
 }
 $("loadPlan").onclick=loadStudyPlan;
+
+$("exportData").onclick=async()=>{
+  $("accountMsg").textContent="Preparing your export…";
+  try{
+    const r=await api("/api/account/export");
+    const data=await readResponse(r);
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="studybuddy-my-data.json";a.click();
+    URL.revokeObjectURL(url);
+    $("accountMsg").textContent="Your data export is ready.";
+  }catch(e){$("accountMsg").textContent=e.message;}
+};
+
+$("deleteAccount").onclick=async()=>{
+  if($("deleteConfirm").value!=="DELETE MY ACCOUNT"){
+    $("accountMsg").textContent="Please type DELETE MY ACCOUNT exactly.";
+    return;
+  }
+  if(!confirm("Permanently delete your StudyBuddy account and linked learning data?"))return;
+  $("deleteAccount").disabled=true;
+  try{
+    const r=await api("/api/account",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation:$("deleteConfirm").value})});
+    const d=await readResponse(r);
+    $("accountMsg").textContent=d.message;
+    token=null;localStorage.removeItem("studybuddy_token");localStorage.removeItem("sb_token");
+    setTimeout(()=>location.reload(),1200);
+  }catch(e){$("accountMsg").textContent=e.message;}
+  finally{$("deleteAccount").disabled=false;}
+};
+
+$("privacyLink").onclick=()=>showPage("privacy");
+$("termsLink").onclick=()=>showPage("terms");
+$("publicPrivacyLink").onclick=()=>showPage("privacy");
+$("publicTermsLink").onclick=()=>showPage("terms");
 
 async function loadAdmin(){
 try{
