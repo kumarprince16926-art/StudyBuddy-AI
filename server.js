@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import express from "express";
 import multer from "multer";
@@ -33,8 +32,20 @@ app.set("trust proxy", 1);
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+
+// Basic browser security protections. Review CSP again if new third-party scripts are added.
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), geolocation=(), payment=()");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 app.use(express.static(publicDir));
 
+const PRIVACY_NOTICE_VERSION = "2026-12-15";
 // =====================================
 // RATE LIMITS
 // =====================================
@@ -91,6 +102,37 @@ app.get("/health", (req, res) => {
   res.json({ ok: true, app: "StudyBuddy AI" });
 });
 
+app.get("/api/privacy/notice", (req, res) => {
+  res.json({
+    version: PRIVACY_NOTICE_VERSION,
+    controller: "StudyBuddy AI — Created by Prince Kumar",
+    contact: process.env.PRIVACY_CONTACT_EMAIL || process.env.ADMIN_EMAIL || null,
+    collected: [
+      "Name and email address for account creation and sign-in",
+      "Password hash for authentication (the original password is not stored)",
+      "Questions, AI answers, subject labels, notes, quiz results and saved study plans when you use those features",
+      "Consent timestamps and technical request/security logs"
+    ],
+    purposes: [
+      "Create and secure your account",
+      "Provide requested learning features and save your learning history",
+      "Prevent abuse, troubleshoot errors and protect the service"
+    ],
+    processors: [
+      "The hosting/database provider configured by the operator",
+      "Cloudflare AI when you submit a question or image for AI processing"
+    ],
+    controls: [
+      "You can request an export of account data",
+      "You can delete your account and associated learning records",
+      "You can delete individual history items and notes"
+    ],
+    retention: "Account and learning data are kept while the account is active. Account deletion removes linked application records, subject to any narrowly applicable legal retention requirement. Backups and provider logs may persist for a limited period under provider retention settings.",
+    children: "StudyBuddy is intended for school students, including children. A checkbox alone is not verifiable parental consent. The operator must implement and verify an appropriate parent/guardian consent process before enabling accounts for children.",
+    effectiveDate: "15 December 2026"
+  });
+});
+
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain").send(
     "User-agent: *\nAllow: /\nSitemap: https://studybuddy-ai-1-mktp.onrender.com/sitemap.xml"
@@ -100,7 +142,6 @@ app.get("/robots.txt", (req, res) => {
 app.get("/sitemap.xml", (req, res) => {
   res.sendFile(path.join(publicDir, "sitemap.xml"));
 });
-
 // =====================================
 // IMAGE UPLOAD
 // =====================================
@@ -238,7 +279,6 @@ function admin(req, res, next) {
   }
   next();
 }
-
 // =====================================
 // DATABASE
 // =====================================
@@ -252,6 +292,23 @@ async function initializeDatabase() {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'student',
       plan TEXT NOT NULL DEFAULT 'free',
+      privacy_notice_version TEXT,
+      privacy_consent_at TIMESTAMPTZ,
+      terms_version TEXT,
+      terms_accepted_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_notice_version TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_consent_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_version TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
+
+    CREATE TABLE IF NOT EXISTS privacy_requests (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
+      request_type TEXT NOT NULL CHECK (request_type IN ('access','erasure')),
+      status TEXT NOT NULL DEFAULT 'completed',
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
@@ -299,13 +356,23 @@ async function initializeDatabase() {
 
 app.post("/api/register", async (req, res) => {
   try {
-    const { name, email, password } = req.body || {};
+    const { name, email, password, privacyAccepted, termsAccepted } = req.body || {};
+
+    if (privacyAccepted !== true || termsAccepted !== true) {
+      return res.status(400).json({
+        error: "Please read and accept the Privacy Notice and Terms before creating an account."
+      });
+    }
 
     if (
       !name?.trim() ||
+      name.trim().length > 100 ||
       !email?.trim() ||
+      email.trim().length > 254 ||
+      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()) ||
       !password ||
-      password.length < 8
+      password.length < 8 ||
+      password.length > 128
     ) {
       return res.status(400).json({
         error: "Enter name, email and password of at least 8 characters."
@@ -324,10 +391,14 @@ app.post("/api/register", async (req, res) => {
     const hash = await bcrypt.hash(password, 12);
 
     const result = await pool.query(
-      `INSERT INTO users(name,email,password_hash,role)
-       VALUES($1,$2,$3,$4)
+      `INSERT INTO users(
+         name,email,password_hash,role,
+         privacy_notice_version,privacy_consent_at,
+         terms_version,terms_accepted_at
+       )
+       VALUES($1,$2,$3,$4,$5,NOW(),$6,NOW())
        RETURNING id,name,email,role,plan`,
-      [name.trim(), cleanEmail, hash, role]
+      [name.trim(), cleanEmail, hash, role, PRIVACY_NOTICE_VERSION, "2026-12-15"]
     );
 
     const user = result.rows[0];
@@ -347,7 +418,6 @@ app.post("/api/register", async (req, res) => {
     });
   }
 });
-
 // =====================================
 // LOGIN
 // =====================================
@@ -508,6 +578,78 @@ Only show essential steps for calculations.
     res.status(502).json({ error: friendly });
   }
 });
+// =====================================
+// PRIVACY RIGHTS: DATA EXPORT AND ACCOUNT ERASURE
+// =====================================
+
+app.get("/api/account/export", auth, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const userResult = await client.query(
+      `SELECT id,name,email,role,plan,privacy_notice_version,
+              privacy_consent_at,terms_version,terms_accepted_at,created_at
+       FROM users WHERE id=$1`,
+      [req.user.id]
+    );
+    if (!userResult.rowCount) return res.status(404).json({ error: "Account not found." });
+
+    const [chats, notes, quizzes, plans] = await Promise.all([
+      client.query("SELECT question,answer,subject,created_at FROM chats WHERE user_id=$1 ORDER BY created_at DESC", [req.user.id]),
+      client.query("SELECT topic,subject,content,created_at FROM notes WHERE user_id=$1 ORDER BY created_at DESC", [req.user.id]),
+      client.query("SELECT topic,score,total,created_at FROM quiz_attempts WHERE user_id=$1 ORDER BY created_at DESC", [req.user.id]),
+      client.query("SELECT plan,updated_at FROM study_plans WHERE user_id=$1", [req.user.id])
+    ]);
+
+    await client.query(
+      "INSERT INTO privacy_requests(user_id,request_type,status) VALUES($1,'access','completed')",
+      [req.user.id]
+    );
+
+    res.json({
+      exportedAt: new Date().toISOString(),
+      account: userResult.rows[0],
+      chats: chats.rows,
+      notes: notes.rows,
+      quizAttempts: quizzes.rows,
+      studyPlan: plans.rows[0] || null
+    });
+  } catch (err) {
+    console.error("ACCOUNT EXPORT FAILED:", err);
+    res.status(500).json({ error: "Could not export account data." });
+  } finally {
+    client.release();
+  }
+});
+
+app.delete("/api/account", auth, async (req, res) => {
+  const confirmation = String(req.body?.confirmation || "");
+  if (confirmation !== "DELETE MY ACCOUNT") {
+    return res.status(400).json({ error: "Type DELETE MY ACCOUNT to confirm permanent account deletion." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      "DELETE FROM users WHERE id=$1 RETURNING id",
+      [req.user.id]
+    );
+    if (!result.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Account not found." });
+    }
+    // Related chats, notes, quiz attempts, plans and privacy request records
+    // are removed through ON DELETE CASCADE foreign keys.
+    await client.query("COMMIT");
+    res.json({ message: "Account and linked StudyBuddy records have been deleted. Please sign out on this device." });
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("ACCOUNT DELETION FAILED:", err);
+    res.status(500).json({ error: "Could not delete account. Please contact support." });
+  } finally {
+    client.release();
+  }
+});
 
 // =====================================
 // CHAT HISTORY
@@ -646,7 +788,6 @@ app.delete("/api/notes/:id", auth, async (req, res) => {
     });
   }
 });
-
 // =====================================
 // PRACTICE QUESTIONS
 // =====================================
@@ -918,7 +1059,6 @@ if (
     });
   }
 });
-
 // SAVE OR UPDATE TIMETABLE
 app.put("/api/study-planner", auth, async (req, res) => {
   try {
@@ -1067,7 +1207,11 @@ app.patch("/api/admin/users/:id/plan", auth, admin, async (req, res) => {
 // =====================================
 
 app.use((err, req, res, next) => {
-  console.error("REQUEST ERROR:", err);
+  console.error("REQUEST ERROR:", {
+    name: err?.name,
+    code: err?.code,
+    message: String(err?.message || "Request failed").slice(0, 180)
+  });
 
   if (res.headersSent) return next(err);
 
