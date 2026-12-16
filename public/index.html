@@ -54,9 +54,9 @@ main{max-width:1120px;margin:0 auto;padding:36px 22px 24px}
 .nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0;background:transparent;border:0;border-bottom:1px solid var(--line)}
 .nav .tile{margin:0 auto 0 0;min-width:155px;padding:8px 14px;border-left:2px solid var(--accent);background:transparent}
 .nav .tile b{font-size:14px}
-.nav button{width:auto;margin:0;padding:11px 13px;background:transparent;border:0;border-radius:0;color:#b9c6bd;font-weight:600}
-.nav button:hover,.nav button.active{color:#f2f5f0;background:rgba(43,150,93,.10);box-shadow:inset 0 -3px var(--accent)}
-.nav button.secondary{border:0;background:transparent;color:#b9c6bd}
+.nav button{flex:1 1 170px;width:auto;min-height:48px;margin:0;padding:12px 14px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:#c7d5cc;font-weight:600;letter-spacing:.3px}
+.nav button:hover,.nav button.active{color:#f2f5f0;background:rgba(43,150,93,.16);border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.nav button.secondary{border:1px solid var(--line2);background:transparent;color:#b9c6bd}
 .nav p{margin:0 0 0 8px}
 .page h2,.auth-title{font:700 38px/.95 var(--script);margin:0 0 8px;color:var(--text)}
 .section-kicker{font:10px var(--mono);letter-spacing:3px;color:var(--accent2);text-transform:uppercase;margin:0 0 10px}
@@ -82,7 +82,7 @@ button.secondary{background:transparent;border:1px solid var(--line2);color:#d2d
 button.secondary:hover{background:var(--panel2);border-color:var(--accent)}
 button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .hidden{display:none!important}
-.voice{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0 18px}
+  voice{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0 18px}
 .voice button{font-size:10px;padding:10px 12px}
 .result{white-space:pre-wrap;line-height:1.75;background:#08130c;border:1px solid var(--line);padding:18px;border-radius:3px;margin-top:15px;min-height:90px;color:#dce8df}
 .action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -147,7 +147,7 @@ main{padding:25px 17px 18px}
 .briefing{font-size:12px;padding:13px 15px}
 .nav{gap:2px}
 .nav .tile{width:100%;margin-bottom:7px}
-.nav button{padding:10px 9px;font-size:10px}
+.nav button{flex:1 1 calc(50% - 8px);min-width:0;padding:12px 10px;font-size:10px}
 .nav p{width:100%;margin:7px 5px 0}
 .panel{padding:17px}
 .row{display:block}
@@ -207,7 +207,7 @@ button.secondary{border-radius:8px}
   .hero h1{font-size:47px}
   .eyebrow{letter-spacing:2px}
 }
-
+  
 </style>
 </head>
 <body>
@@ -307,6 +307,8 @@ button.secondary{border-radius:8px}
 <button class="secondary" id="practice">Create practice questions</button>
 <button class="secondary" id="quiz">Start a quiz</button>
 </div>
+<div id="practiceResult" class="result hidden" aria-live="polite"></div>
+<div id="quizResult" class="result hidden" aria-live="polite"></div>
 </div>
 
 <!-- AI STUDY PLANNER -->
@@ -378,7 +380,9 @@ button.secondary{border-radius:8px}
   </div>
   <div class="tile">
     <h3>Delete my account</h3>
-    <p class="muted">This permanently deletes your StudyBuddy account and linked chats, notes, quiz results and study plan. This cannot be undone.</p>
+    <p class="muted">This permanently deletes your StudyBuddy account and linked chats, notes, quiz results and study plan. This cannot be undone. Your current password is required for confirmation.</p>
+    <label for="deletePassword">Current password</label>
+    <input id="deletePassword" type="password" autocomplete="current-password" placeholder="Enter your current password">
     <label for="deleteConfirm">Type DELETE MY ACCOUNT</label>
     <input id="deleteConfirm" autocomplete="off" placeholder="DELETE MY ACCOUNT">
     <button id="deleteAccount" class="secondary">Permanently delete account</button>
@@ -422,7 +426,8 @@ button.secondary{border-radius:8px}
 <p><a href="/" id="backFromTerms">Back to StudyBuddy AI</a></p>
   <div class="tile">
     <h3>Educational use</h3>
-    <p>StudyBuddy AI provides automated learning assistance. AI answers can be incomplete or incorrect; verify important academic information with textbooks, teachers or trusted sources.</p>
+    <p>StudyBuddy AI provides automated learning
+      assistance. AI answers can be incomplete or incorrect; verify important academic information with textbooks, teachers or trusted sources.</p>
     <h3>Acceptable use</h3>
     <p>Use the service lawfully and respectfully. Do not upload information about another person without permission or submit passwords, identity documents, financial data or other sensitive personal information.</p>
     <h3>Accounts</h3>
@@ -448,13 +453,13 @@ const $=id=>document.getElementById(id);
 // Keep tutor answers readable even if the AI occasionally returns Markdown.
 function cleanTutorAnswer(value){
   return String(value || "")
-    .replace(/^\\s{0,3}#{1,6}\\s*/gm, "")
-    .replace(/\\*\\*(.*?)\\*\\*/g, "$1")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/__(.*?)__/g, "$1")
-    .replace(/\\*(.*?)\\*/g, "$1")
-    .replace(/^\\s*---+\\s*$/gm, "")
-    .replace(/^\\s*[-*]\\s+/gm, "• ")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/\*(.*?)\*/g, "$1")
+    .replace(/^\s*---+\s*$/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
@@ -481,8 +486,6 @@ if(p==="privacy"||p==="terms"){
 $("privacy").classList.add("hidden");
 $("terms").classList.add("hidden");
 if(token){$("auth").classList.add("hidden");$("app").classList.remove("hidden");}
-document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
-$(p).classList.remove("hidden");
 document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
 $(p).classList.remove("hidden");
 document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
@@ -594,13 +597,19 @@ el.append(q,a,del);$("historyList").append(el);
 if(!(d.history||[]).length)$("historyList").textContent="No solved doubts yet. Start with your first question!";
 }catch(e){$("historyList").textContent=e.message;}
   }
-  $("practice").onclick=()=>{
-$("question").value="Create 5 practice questions on the topic I am studying. Show answers only when I ask.";
-$("question").focus();
+  $("practice").onclick=async()=>{
+  const topic=$("question").value.trim();
+  if(!topic){$("practiceResult").textContent="Pehle question box mein topic likho.";$("practiceResult").classList.remove("hidden");return;}
+  const btn=$("practice");btn.disabled=true;$("practiceResult").classList.remove("hidden");$("practiceResult").textContent="Creating practice questions…";
+  try{const r=await api("/api/practice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic})});const d=await readResponse(r);$("practiceResult").textContent=d.questions||"No questions returned.";}
+  catch(e){$("practiceResult").textContent=e.message;}finally{btn.disabled=false;}
 };
-$("quiz").onclick=()=>{
-$("question").value="Start a 5-question quiz on this topic. Ask one question at a time and wait for my answer.";
-$("question").focus();
+$("quiz").onclick=async()=>{
+  const topic=$("question").value.trim();
+  if(!topic){$("quizResult").textContent="Pehle question box mein topic likho.";$("quizResult").classList.remove("hidden");return;}
+  const btn=$("quiz");btn.disabled=true;$("quizResult").classList.remove("hidden");$("quizResult").textContent="Preparing your quiz…";
+  try{const r=await api("/api/quiz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic})});const d=await readResponse(r);$("quizResult").textContent=d.quiz||"No quiz returned.";}
+  catch(e){$("quizResult").textContent=e.message;}finally{btn.disabled=false;}
 };
 
 $("mic").onclick=()=>{
@@ -712,10 +721,11 @@ $("deleteAccount").onclick=async()=>{
     $("accountMsg").textContent="Please type DELETE MY ACCOUNT exactly.";
     return;
   }
+  if(!$("deletePassword").value){$("accountMsg").textContent="Enter your current password to continue.";return;}
   if(!confirm("Permanently delete your StudyBuddy account and linked learning data?"))return;
   $("deleteAccount").disabled=true;
   try{
-    const r=await api("/api/account",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation:$("deleteConfirm").value})});
+    const r=await api("/api/account",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation:$("deleteConfirm").value,password:$("deletePassword").value})});
     const d=await readResponse(r);
     $("accountMsg").textContent=d.message;
     token=null;localStorage.removeItem("studybuddy_token");localStorage.removeItem("sb_token");
@@ -728,7 +738,6 @@ $("privacyLink").onclick=()=>showPage("privacy");
 $("termsLink").onclick=()=>showPage("terms");
 $("publicPrivacyLink").onclick=()=>showPage("privacy");
 $("publicTermsLink").onclick=()=>showPage("terms");
-
 async function loadAdmin(){
 try{
 const r=await api("/api/admin/overview"),d=await readResponse(r);
